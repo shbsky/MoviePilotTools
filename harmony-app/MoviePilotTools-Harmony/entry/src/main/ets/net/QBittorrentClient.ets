@@ -334,11 +334,11 @@ export class QBittorrentClient {
   // ---------- 操作 ----------
 
   pause(hashes: string[]): Promise<void> {
-    return this.action('api/v2/torrents/stop', hashes);
+    return this.action('api/v2/torrents/stop', hashes, 'api/v2/torrents/pause');
   }
 
   resume(hashes: string[]): Promise<void> {
-    return this.action('api/v2/torrents/start', hashes);
+    return this.action('api/v2/torrents/start', hashes, 'api/v2/torrents/resume');
   }
 
   recheck(hashes: string[]): Promise<void> {
@@ -364,11 +364,19 @@ export class QBittorrentClient {
     });
   }
 
-  private async action(path: string, hashes: string[]): Promise<void> {
+  /**
+   * 操作。[fallbackPath] 兼容 qB 版本差异：
+   * qB 5.0 把 torrents/pause、resume 改名为 stop、start，旧版 4.x 只认旧名。
+   * 先发新端点，404 再退回旧端点，两个版本都能用。
+   */
+  private async action(path: string, hashes: string[], fallbackPath: string = ''): Promise<void> {
     await this.withEndpoint(this.probe, async (endpoint: Endpoint): Promise<void> => {
       await this.ensureLogin(endpoint);
       const form: Record<string, string> = { 'hashes': hashes.join('|') };
-      const res: Reply = await postForm(endpoint.url(path), form, this.headersFor(endpoint));
+      let res: Reply = await postForm(endpoint.url(path), form, this.headersFor(endpoint));
+      if (res.code === 404 && fallbackPath.length > 0) {
+        res = await postForm(endpoint.url(fallbackPath), form, this.headersFor(endpoint));
+      }
       if (!res.isSuccessful()) {
         throw new ApiException(`操作失败 HTTP ${res.code}`, res.code);
       }
@@ -419,10 +427,10 @@ export class QBittorrentClient {
     return this.formPost('api/v2/torrents/setLocation', { 'location': location }, '更改保存位置', hashes);
   }
 
-  /** 重命名：oldPath 必须是「原路径」（单文件=文件名，多文件=顶层目录名） */
-  rename(hash: string, oldPath: string, newPath: string): Promise<void> {
+  /** 重命名种子名：qB 的 rename 只认 hash + name（新名字），没有 oldPath/newPath */
+  rename(hash: string, _oldPath: string, newName: string): Promise<void> {
     return this.formPost('api/v2/torrents/rename',
-      { 'hash': hash, 'oldPath': oldPath, 'newPath': newPath }, '重命名');
+      { 'hash': hash, 'name': newName }, '重命名');
   }
 
   setCategory(hashes: string[], category: string): Promise<void> {

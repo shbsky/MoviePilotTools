@@ -297,8 +297,8 @@ class QBittorrentClient(private val server: ServerConfig) {
         enabled
     }
 
-    suspend fun pause(hashes: List<String>) = action("api/v2/torrents/stop", hashes)
-    suspend fun resume(hashes: List<String>) = action("api/v2/torrents/start", hashes)
+    suspend fun pause(hashes: List<String>) = action("api/v2/torrents/stop", hashes, "api/v2/torrents/pause")
+    suspend fun resume(hashes: List<String>) = action("api/v2/torrents/start", hashes, "api/v2/torrents/resume")
     suspend fun recheck(hashes: List<String>) = action("api/v2/torrents/recheck", hashes)
     suspend fun reannounce(hashes: List<String>) = action("api/v2/torrents/reannounce", hashes)
 
@@ -325,10 +325,10 @@ class QBittorrentClient(private val server: ServerConfig) {
 
     // ---------- 单任务操作（点种子弹出的那一串菜单用） ----------
 
-    /** 重命名：改种子名（单文件）或顶层文件夹名，qb 会顺带改磁盘上的名字 */
+    /** 重命名种子名：qB 的 rename 只认 hash + name（新名字），没有 oldPath/hashes */
     suspend fun rename(hash: String, newName: String) = postTorrents(
         "api/v2/torrents/rename",
-        mapOf("hashes" to hash, "name" to newName)
+        mapOf("hash" to hash, "name" to newName)
     )
 
     suspend fun setCategory(hashes: List<String>, category: String) = postTorrents(
@@ -517,18 +517,34 @@ class QBittorrentClient(private val server: ServerConfig) {
         }
     }
 
-    private suspend fun action(path: String, hashes: List<String>) = withContext(Dispatchers.IO) {
-        withEndpoint({ probe(it) }) { endpoint ->
-            ensureLogin(endpoint)
-            val response = Net.postForm(
-                endpoint.url(path),
-                mapOf("hashes" to hashes.joinToString("|")),
-                headersFor(endpoint)
-            )
-            response.use {
-                if (!it.isSuccessful) throw ApiException("操作失败 HTTP ${it.code}")
+    /**
+     * 单/批量操作。[fallbackPath] 用于兼容 qB 版本差异：
+     * qB 5.0 把 torrents/pause、resume 改名为 stop、start，旧版 4.x 只认旧名。
+     * 先发新端点，404 再退回旧端点，两端版本都能用，不用探测版本号。
+     */
+    private suspend fun action(path: String, hashes: List<String>, fallbackPath: String? = null) =
+        withContext(Dispatchers.IO) {
+            withEndpoint({ probe(it) }) { endpoint ->
+                ensureLogin(endpoint)
+                val form = mapOf("hashes" to hashes.joinToString("|"))
+                val code = postWithFallback(endpoint, path, fallbackPath, form)
+                if (code !in 200..299) throw ApiException("操作失败 HTTP $code")
             }
         }
+
+    /** 返回最后一个状态码：主端点非 404 时直接返回；404 且有旧端点时退回重试 */
+    private fun postWithFallback(
+        endpoint: Endpoint,
+        path: String,
+        fallback: String?,
+        form: Map<String, String>
+    ): Int {
+        val first = Net.postForm(endpoint.url(path), form, headersFor(endpoint)).use { it.code }
+        // 只对新旧端点做 404 回退；其它错误（403 会话失效等）保持原样上报
+        if (first == 404 && fallback != null) {
+            return Net.postForm(endpoint.url(fallback), form, headersFor(endpoint)).use { it.code }
+        }
+        return first
     }
 
     /**
