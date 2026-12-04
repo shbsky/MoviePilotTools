@@ -1372,6 +1372,7 @@ export class MoviePilotClient {
         this.activeBaseUrl);
       sub.vote = jNum(obj, ['vote']);
       sub.totalEpisode = Math.trunc(jNum(obj, ['total_episode']));
+      sub.startEpisode = Math.trunc(jNum(obj, ['start_episode']));
       sub.lackEpisode = Math.trunc(jNum(obj, ['lack_episode']));
       const completed: number = Math.trunc(jNum(obj, ['completed_episode'], -1));
       sub.completedEpisode = completed >= 0 ? completed : -1;
@@ -1524,7 +1525,7 @@ export class MoviePilotClient {
   /**
    * 保存订阅设置（`PUT api/v1/subscribe/`）。
    *
-   * 整条回传：v2.9 的更新接口是整条覆盖，只发改动字段会把 name / year / tmdbid 写成 null，
+   * 整条回传：服务端的更新接口是整条覆盖，只发改动字段会把 name / year / tmdbid 写成 null，
    * 订阅变空壳。v3 走 exclude_unset，多传无副作用。
    */
   async updateSubscribe(sub: MpSubscribe): Promise<void> {
@@ -1545,6 +1546,10 @@ export class MoviePilotClient {
       'save_path': sub.savePath as Object,
       'best_version': (sub.bestVersion ? 1 : 0) as Object,
       'search_imdbid': (sub.searchImdbId ? 1 : 0) as Object,
+      // 集数可编辑后必须连 0 一起回传：改成 0 就是「总集数未知 / 从第一集订阅」，
+      // 只在 >0 时发送会让用户清不掉旧值（服务端整条覆盖，不发等于保留旧值）。
+      'total_episode': Math.max(sub.totalEpisode, 0) as Object,
+      'start_episode': Math.max(sub.startEpisode, 0) as Object,
       'sites': sub.sites as Object,
       'filter_groups': sub.filterGroups as Object
     };

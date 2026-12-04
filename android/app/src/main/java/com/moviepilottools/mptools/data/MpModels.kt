@@ -441,7 +441,7 @@ data class MpSubscribe(
     val downloader: String,
     val bestVersion: Boolean,
     val savePath: String,
-    // ---- 订阅设置（编辑弹窗用；v2.9 的更新接口是整条覆盖，所以身份字段也要一起回传） ----
+    // ---- 订阅设置（编辑弹窗用；服务端的更新接口是整条覆盖，所以身份字段也要一起回传） ----
     val keyword: String = "",
     val quality: String = "",
     val resolution: String = "",
@@ -457,7 +457,7 @@ data class MpSubscribe(
     val tmdbId: Int? = null,
     val doubanId: String = "",
     val bangumiId: Int? = null,
-    /** MP 里存的原始 poster / backdrop 路径；v2.9 的更新是整条覆盖，得原样回传才不会被改坏 */
+    /** 服务端存的原始 poster / backdrop 路径；更新是整条覆盖，得原样回传才不会被改坏 */
     val posterRaw: String = "",
     val backdropRaw: String = "",
     val description: String = "",

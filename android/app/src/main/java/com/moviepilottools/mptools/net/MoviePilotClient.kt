@@ -883,7 +883,7 @@ class MoviePilotClient(private val server: MpServer) {
     /**
      * 保存订阅设置（`PUT api/v1/subscribe/`）。
      *
-     * **整条回传，不做“只发改动字段”的小聪明**：v2.9 的更新接口是 `model_dump()` 全量覆盖，
+     * **整条回传，不做“只发改动字段”的小聪明**：服务端的更新接口按全量覆盖处理，
      * 少发 name / year / tmdbid 这些身份字段会被写成 null，订阅直接变成空壳。
      * v3 侧走 `to_public_write_payload()`，poster / vote 这类系统字段会被它自己剔除，多传无害。
      */
@@ -908,13 +908,15 @@ class MoviePilotClient(private val server: MpServer) {
             .put("sites", JSONArray(sub.sites))
             .put("filter_groups", JSONArray(sub.filterGroups))
         sub.season?.takeIf { it > 0 }?.let { body.put("season", it) }
-        // 下面这些是“原样回传”字段：v2.9 的更新接口整条覆盖，不回传就会被写成空
+        // 下面这些是“原样回传”字段：服务端更新接口整条覆盖，不回传就会被写成空
         if (sub.posterRaw.isNotBlank()) body.put("poster", sub.posterRaw)
         if (sub.backdropRaw.isNotBlank()) body.put("backdrop", sub.backdropRaw)
         if (sub.description.isNotBlank()) body.put("description", sub.description)
         if (sub.vote > 0) body.put("vote", sub.vote)
-        if (sub.totalEpisode > 0) body.put("total_episode", sub.totalEpisode)
-        if (sub.startEpisode > 0) body.put("start_episode", sub.startEpisode)
+        // 集数可编辑后必须连 0 一起回传：改成 0 就是「总集数未知 / 从第一集订阅」，
+        // 只在 >0 时发送会让用户清不掉旧值（服务端按整条覆盖处理，不传等于保留旧值）。
+        body.put("total_episode", sub.totalEpisode.coerceAtLeast(0))
+        body.put("start_episode", sub.startEpisode.coerceAtLeast(0))
         sub.tmdbId?.let { body.put("tmdbid", it) }
         if (sub.doubanId.isNotBlank()) body.put("doubanid", sub.doubanId)
         sub.bangumiId?.let { body.put("bangumiid", it) }

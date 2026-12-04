@@ -2040,6 +2040,8 @@ export class MpViewModel extends ObservableStore {
     const old: MpSubscribe = list[hit];
     // 只覆盖用户能编辑的字段，展示用字段（海报/集数/状态/更新时间）沿用服务端的
     old.keyword = sub.keyword;
+    old.totalEpisode = sub.totalEpisode;
+    old.startEpisode = sub.startEpisode;
     old.quality = sub.quality;
     old.resolution = sub.resolution;
     old.effect = sub.effect;

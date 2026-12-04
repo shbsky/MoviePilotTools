@@ -239,6 +239,8 @@ export struct MoviePilotPage {
   // 输入法焦点丢失，表现为「要点好几次才能填进去」。内容由 TextInput 自己维护，
   // onChange 同步到这里；打开/切换订阅时用 editingSub、editTab 触发重建带出初值。
   private eKeyword: string = '';
+  private eTotalEpisode: string = '0';
+  private eStartEpisode: string = '0';
   @State eQuality: string = '';
   @State eResolution: string = '';
   @State eEffect: string = '';
@@ -858,6 +860,8 @@ export struct MoviePilotPage {
     this.editingSub = latest;
     this.editTab = 0;
     this.eKeyword = latest.keyword;
+    this.eTotalEpisode = String(Math.max(latest.totalEpisode, 0));
+    this.eStartEpisode = String(Math.max(latest.startEpisode, 0));
     this.eQuality = latest.quality;
     this.eResolution = latest.resolution;
     this.eEffect = latest.effect;
@@ -914,7 +918,10 @@ export struct MoviePilotPage {
     sub.season = base.season;
     sub.posterUrl = base.posterUrl;
     sub.vote = base.vote;
-    sub.totalEpisode = base.totalEpisode;
+    const total: number = parseInt(this.eTotalEpisode, 10);
+    const start: number = parseInt(this.eStartEpisode, 10);
+    sub.totalEpisode = !isNaN(total) && total > 0 ? total : 0;
+    sub.startEpisode = !isNaN(start) && start > 0 ? start : 0;
     sub.lackEpisode = base.lackEpisode;
     sub.completedEpisode = base.completedEpisode;
     sub.state = base.state;
@@ -1109,6 +1116,47 @@ export struct MoviePilotPage {
                   this.eKeyword = v;
                 })
               this.EditHint('指定搜索站点时使用的关键词')
+            }
+            .width('100%')
+            .alignItems(HorizontalAlign.Start)
+            .margin({ top: 9 })
+
+            Column() {
+              Row() {
+                Column() {
+                  this.EditLabel('总集数')
+                  TextInput({ text: this.eTotalEpisode, placeholder: '剧集总集数' })
+                    .type(InputType.Number)
+                    .height(40)
+                    .fontSize(this.theme.fs(13))
+                    .backgroundColor(this.theme.colors.card)
+                    .borderRadius(9)
+                    .onChange((v: string): void => {
+                      this.eTotalEpisode = v.replace(/[^0-9]/g, '').substring(0, 4);
+                    })
+                }
+                .layoutWeight(1)
+                .alignItems(HorizontalAlign.Start)
+
+                Blank().width(10)
+
+                Column() {
+                  this.EditLabel('开始集数')
+                  TextInput({ text: this.eStartEpisode, placeholder: '开始订阅集数' })
+                    .type(InputType.Number)
+                    .height(40)
+                    .fontSize(this.theme.fs(13))
+                    .backgroundColor(this.theme.colors.card)
+                    .borderRadius(9)
+                    .onChange((v: string): void => {
+                      this.eStartEpisode = v.replace(/[^0-9]/g, '').substring(0, 4);
+                    })
+                }
+                .layoutWeight(1)
+                .alignItems(HorizontalAlign.Start)
+              }
+              .width('100%')
+              .alignItems(VerticalAlign.Top)
             }
             .width('100%')
             .alignItems(HorizontalAlign.Start)

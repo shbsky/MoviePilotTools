@@ -39,8 +39,8 @@ data class Endpoint(
         }
 
     /**
-     * 把用户可能整段粘贴的地址拆开：`https://mp.example.com:3000/mp/` →
-     * host=mp.example.com、port=3000、https=true、basePath=/mp。
+     * 把用户可能整段粘贴的地址拆开：`https://<host>:3000/mp/` →
+     * host=<host>、port=3000、https=true、basePath=/mp。
      */
     fun normalized(): Endpoint {
         var raw = host.trim()

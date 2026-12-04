@@ -1101,6 +1101,8 @@ class MpViewModel(application: Application) : AndroidViewModel(application) {
         if (index < 0) return
         val editable = list[index].copy(
             keyword = sub.keyword,
+            totalEpisode = sub.totalEpisode,
+            startEpisode = sub.startEpisode,
             quality = sub.quality,
             resolution = sub.resolution,
             effect = sub.effect,

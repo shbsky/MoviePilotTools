@@ -94,6 +94,8 @@ fun SubscribeEditSheet(
     }
 
     var keyword by remember(sub.id) { mutableStateOf(sub.keyword) }
+    var totalEpisode by remember(sub.id) { mutableStateOf(sub.totalEpisode.toString()) }
+    var startEpisode by remember(sub.id) { mutableStateOf(sub.startEpisode.toString()) }
     var quality by remember(sub.id) { mutableStateOf(sub.quality) }
     var resolution by remember(sub.id) { mutableStateOf(sub.resolution) }
     var effect by remember(sub.id) { mutableStateOf(sub.effect) }
@@ -188,6 +190,28 @@ fun SubscribeEditSheet(
                     Spacer(Modifier.height(6.dp))
                     BasicField(keyword, "留空用订阅名称搜索") { keyword = it }
                     Hint("指定搜索站点时使用的关键词")
+
+                    Spacer(Modifier.height(9.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(Modifier.weight(1f)) {
+                            FieldLabel("总集数")
+                            Spacer(Modifier.height(6.dp))
+                            BasicField(
+                                totalEpisode,
+                                "剧集总集数",
+                                keyboardType = KeyboardType.Number
+                            ) { totalEpisode = it.filter { ch -> ch.isDigit() }.take(4) }
+                        }
+                        Column(Modifier.weight(1f)) {
+                            FieldLabel("开始集数")
+                            Spacer(Modifier.height(6.dp))
+                            BasicField(
+                                startEpisode,
+                                "开始订阅集数",
+                                keyboardType = KeyboardType.Number
+                            ) { startEpisode = it.filter { ch -> ch.isDigit() }.take(4) }
+                        }
+                    }
 
                     Spacer(Modifier.height(9.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -395,6 +419,8 @@ fun SubscribeEditSheet(
                             onSave(
                                 sub.copy(
                                     keyword = keyword.trim(),
+                                    totalEpisode = totalEpisode.toIntOrNull()?.coerceAtLeast(0) ?: 0,
+                                    startEpisode = startEpisode.toIntOrNull()?.coerceAtLeast(0) ?: 0,
                                     quality = quality,
                                     resolution = resolution,
                                     effect = effect,

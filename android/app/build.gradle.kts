@@ -15,9 +15,9 @@ android {
         applicationId = "com.moviepilottools.mptools"
         minSdk = 26
         targetSdk = 35
-        // 全新发布：仓库重建 + 新签名 + 站点信息脱敏（v1.0.0 起点，当前 v1.0.3）
-        versionCode = 4
-        versionName = "1.0.3"
+        // 全新发布：仓库重建 + 新签名 + 站点信息脱敏（v1.0.0 起点，当前 v1.0.4）
+        versionCode = 5
+        versionName = "1.0.4"
         resourceConfigurations += listOf("zh", "en")
     }
 

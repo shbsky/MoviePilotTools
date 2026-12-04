@@ -724,6 +724,8 @@ export class MpSubscribe {
   posterUrl: string = '';
   vote: number = 0;
   totalEpisode: number = 0;
+  /** 开始订阅集数；0 = 从第一集开始 */
+  startEpisode: number = 0;
   lackEpisode: number = 0;
   completedEpisode: number = -1;
   state: string = '';
@@ -749,7 +751,7 @@ export class MpSubscribe {
   customWords: string = '';
   searchImdbId: boolean = false;
 
-  // 媒体身份（打开详情 / 整条回传时要用，少传会被 v2.9 的整覆盖写空）
+  // 媒体身份（打开详情 / 整条回传时要用，少传会被服务端的整条覆盖写空）
   tmdbId: number = 0;
   doubanId: string = '';
   bangumiId: number = 0;

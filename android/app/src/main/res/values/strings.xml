@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">MoviePilotTools</string>
+    <!-- 桌面图标名称加空格：窄屏在空格处换行成 MoviePilot / Tools，宽屏仍可一行显示，避免从单词中间断开 -->
+    <string name="app_name">MoviePilot Tools</string>
 </resources>
